@@ -1,0 +1,126 @@
+#include <iostream>
+#include <string>
+#include <vector>
+
+
+class Book {
+private:
+    std::string title;
+    std::string author;
+    std::string ISBN;
+    bool available;
+
+public:
+    Book(std::string t, std::string a, std::string i)
+        : title(t), author(a), ISBN(i), available(true) {}
+
+    std::string getTitle() const { return title; }
+    std::string getAuthor() const { return author; }
+    std::string getISBN() const { return ISBN; }
+    bool isAvailable() const { return available; }
+
+    void borrow() { if (available) available = false; }
+    void returnBook() { available = true; }
+};
+
+class User {
+private:
+    std::string name;
+    int userID;
+    std::vector<Book*> borrowedBooks;
+
+public:
+    User(std::string n, int id) : name(n), userID(id) {}
+
+    std::string getName() const { return name; }
+    int getUserID() const { return userID; }
+
+    void borrowBook(Book* book) {
+        if (book->isAvailable()) {
+            book->borrow();
+            borrowedBooks.push_back(book);
+            std::cout << name << " borrowed " << book->getTitle() << std::endl;
+        } else {
+            std::cout << "Book not available!" << std::endl;
+        }
+    }
+
+    void returnBook(Book* book) {
+        for (auto it = borrowedBooks.begin(); it != borrowedBooks.end(); ++it) {
+            if (*it == book) {
+                book->returnBook();
+                borrowedBooks.erase(it);
+                std::cout << name << " returned " << book->getTitle() << std::endl;
+                return;
+            }
+        }
+        std::cout << "Book not found in borrowed list!" << std::endl;
+    }
+
+    void listBorrowedBooks() const {
+        std::cout << name << " has borrowed:" << std::endl;
+        for (auto book : borrowedBooks) {
+            std::cout << "- " << book->getTitle() << std::endl;
+        }
+    }
+};
+
+class Library {
+private:
+    std::vector<Book*> books;
+    std::vector<User*> users;
+
+public:
+    void addBook(Book* book) { books.push_back(book); }
+
+    void removeBook(std::string ISBN) {
+        for (auto it = books.begin(); it != books.end(); ++it) {
+            if ((*it)->getISBN() == ISBN) {
+                books.erase(it);
+                std::cout << "Book removed." << std::endl;
+                return;
+            }
+        }
+        std::cout << "Book not found." << std::endl;
+    }
+
+    Book* searchByTitle(std::string title) {
+        for (auto book : books) {
+            if (book->getTitle() == title) return book;
+        }
+        return nullptr;
+    }
+
+    Book* searchByAuthor(std::string author) {
+        for (auto book : books) {
+            if (book->getAuthor() == author) return book;
+        }
+        return nullptr;
+    }
+
+    void registerUser(User* user) { users.push_back(user); }
+};
+
+int main() {
+    Library lib;
+
+    Book b1("1984", "George Orwell", "ISBN001");
+    Book b2("Brave New World", "Aldous Huxley", "ISBN002");
+
+    User u1("Alice", 1);
+
+    lib.addBook(&b1);
+    lib.addBook(&b2);
+    lib.registerUser(&u1);
+
+    u1.borrowBook(&b1);
+    u1.listBorrowedBooks();
+
+    u1.returnBook(&b1);
+    u1.listBorrowedBooks();
+
+    Book* found = lib.searchByTitle("Brave New World");
+    if (found) std::cout << "Found: " << found->getTitle() << std::endl;
+
+    return 0;
+}
